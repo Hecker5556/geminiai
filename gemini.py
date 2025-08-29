@@ -193,10 +193,14 @@ async def gemini(prompt: str, apikey: str, model: Literal['gemini-2.5-flash','ge
                 return {"text": result['error']['message'], "data": []}
             if not result.get('candidates') or not result["candidates"][0].get("content"):
                 text = "BLOCKED!\n"
-                reasons = result["promptFeedback"]["safetyRatings"] if not result.get('candidates') else result['candidates'][0]['safetyRatings']
-                for reason in reasons:
-                    text += f'{reason.get("category")}: {reason.get("probability")}\n'
-                return {"text": text}
+                print(result)
+                if model != "gemini-2.0-flash-lite":
+                    reasons = result["promptFeedback"]["safetyRatings"] if not result.get('candidates') else result['candidates'][0]['safetyRatings']
+                    for reason in reasons:
+                        text += f'{reason.get("category")}: {reason.get("probability")}\n'
+                else:
+                    text += result['candidates'][0]['finishReason'] + " - " + result['candidates'][0]['safetyRatings']
+                return {"text": text, "data": None}
             if isinstance(result['candidates'][0]['content']['parts'], list):
                 info = {"text": "", "data": [], "sources": []}
                 for i in result['candidates'][0]['content']['parts']:
