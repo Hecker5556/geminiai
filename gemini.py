@@ -90,9 +90,9 @@ async def gemini(prompt: str, apikey: str, model: Literal['gemini-2.5-flash','ge
         json_data = {
             'contents': parsed
         }
-    if model == 'gemini-2.5-flash-preview-image-generation':
+    if 'image' in model:
         json_data.update({"generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}})
-    elif model == 'gemini-2.5-flash-preview-tts':
+    elif 'tts' in model:
         if voice not in voices:
             raise ValueError(f"{voice} is not a recognized voice, try one of these: {list(voices.keys())}")
         json_data.update({"generationConfig": {
@@ -109,7 +109,7 @@ async def gemini(prompt: str, apikey: str, model: Literal['gemini-2.5-flash','ge
                 "google_search": {}
             }
             ]})
-    if system_instructions:
+    if system_instructions and '2.5' in model:
         json_data.update({"system_instruction": {"parts": [{"text": system_instructions}]}})
     json_data["safetySettings"] = []
     categories = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
@@ -189,7 +189,7 @@ async def gemini(prompt: str, apikey: str, model: Literal['gemini-2.5-flash','ge
                 json.dump(result, f1, ensure_ascii=False)
             if result.get('error'):
                 if result['error']['status'] == 'RESOURCE_EXHAUSTED':
-                    result['error']['message'] += f"\n{result['error']['details'][0]['violations'][0].get('quotaValue')} rpd exhausted"
+                    result['error']['message'] += f"\n{result['error']['details'][0]}"
                 return {"text": result['error']['message'], "data": []}
             if not result.get('candidates') or not result["candidates"][0].get("content"):
                 text = "BLOCKED!\n"
