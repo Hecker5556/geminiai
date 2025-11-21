@@ -39,7 +39,7 @@ voices = {
     "Sadaltager": "Knowledgeable",
     "Sulafat": "Warm"
 }
-async def gemini(prompt: str, apikey: str, model: Literal['gemini-2.5-flash','gemini-2.5-flash-preview-tts', 'gemini-2.5-pro', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-preview-image-generation','gemini-2.0-flash', 'gemini-2.0-flash-lite','gemini-1.5-flash', 'gemini-1.0-pro', 'gemini-1.5-pro'] = 'gemini-2.5-flash',proxy: str = None, file: str | bytes | io.BufferedReader = None, history: list[dict] = None, safety: Literal['none', 'low', 'medium', 'high'] = 'none', voice: str = 'Sadachbia', searching_threshold: float = 0.8, system_instructions: str = None):
+async def gemini(prompt: str, apikey: str, model: Literal['gemini-2.5-flash','gemini-2.5-flash-preview-tts', 'gemini-2.5-pro', 'gemini-2.5-flash-lite', 'gemini-2.5-flash-preview-image-generation','gemini-2.0-flash', 'gemini-2.0-flash-lite','gemini-1.5-flash', 'gemini-1.0-pro', 'gemini-1.5-pro'] = 'gemini-2.5-flash',proxy: str = None, file: str | bytes | io.BufferedReader = None, history: list[dict] = None, safety: Literal['none', 'low', 'medium', 'high'] = 'none', voice: str = 'Sadachbia', searching_threshold: float = 0.8, system_instructions: str = None):
     """
     prompt (str): prompt to give [required]
     apikey (str): api key to use [get one here](https://makersuite.google.com/app/apikey) [required]
@@ -90,7 +90,7 @@ async def gemini(prompt: str, apikey: str, model: Literal['gemini-2.5-flash','ge
         json_data = {
             'contents': parsed
         }
-    if model == 'gemini-2.0-flash-preview-image-generation':
+    if model == 'gemini-2.5-flash-preview-image-generation':
         json_data.update({"generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}})
     elif model == 'gemini-2.5-flash-preview-tts':
         if voice not in voices:
@@ -180,7 +180,7 @@ async def gemini(prompt: str, apikey: str, model: Literal['gemini-2.5-flash','ge
     mainurl = f'https://generativelanguage.googleapis.com/v1/models/{model}:generateContent'
     if file and not history:
         mainurl = f'https://generativelanguage.googleapis.com/v1/models/{model}:generateContent'
-    if history or model in ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash-preview-image-generation', 'gemini-2.5-flash-lite', 'gemini-2.5-flash-preview-tts']:
+    if history or '2.5' in model:
         mainurl = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     async with aiohttp.ClientSession(connector=get_connector(proxy)) as session:
         async with session.post(mainurl, params=params, headers=headers, json=json_data,) as response:
@@ -193,7 +193,6 @@ async def gemini(prompt: str, apikey: str, model: Literal['gemini-2.5-flash','ge
                 return {"text": result['error']['message'], "data": []}
             if not result.get('candidates') or not result["candidates"][0].get("content"):
                 text = "BLOCKED!\n"
-                print(result)
                 if model != "gemini-2.0-flash-lite":
                     reasons = result["promptFeedback"]["safetyRatings"] if not result.get('candidates') else result['candidates'][0]['safetyRatings']
                     for reason in reasons:
