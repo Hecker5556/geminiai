@@ -398,7 +398,7 @@ class GeminiAI:
                 response = await r.json()
             logger.debug(f"Response: \n{json.dumps(response, ensure_ascii=False)}")
         if response.get("error"):
-            raise Exception(f"{response.get('message')}")
+            raise Exception(f"{response}")
         self.history.append({"type": "user_input", "content": data['input']})
         self.history.append(response.get('steps'))
         while response.get("status") == "requires_action":
@@ -444,7 +444,7 @@ class GeminiAI:
                         response = await r.json()
                     logger.debug(f"Response: \n{json.dumps(response, ensure_ascii=False)}")
         if response.get("error"):
-            raise Exception(f"{response.get('message')}")
+            raise Exception(f"{response}")
         return response
     class speech_metadata:
         def __init__(self):
