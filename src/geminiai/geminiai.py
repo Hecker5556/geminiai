@@ -397,8 +397,10 @@ class GeminiAI:
             async with self.session.post(url, headers=headers, json=data) as r:
                 response = await r.json()
             logger.debug(f"Response: \n{json.dumps(response, ensure_ascii=False)}")
+        if response.get("error"):
+            raise Exception(f"{response.get('message')}")
         self.history.append({"type": "user_input", "content": data['input']})
-        self.history.append(response['steps'])
+        self.history.append(response.get('steps'))
         while response.get("status") == "requires_action":
             logger.debug(f"Model responded with: {response.get('status')}")
             function_response = {
@@ -441,7 +443,8 @@ class GeminiAI:
                     async with self.session.post(url, headers=headers, json=function_response) as r:
                         response = await r.json()
                     logger.debug(f"Response: \n{json.dumps(response, ensure_ascii=False)}")
-        
+        if response.get("error"):
+            raise Exception(f"{response.get('message')}")
         return response
     class speech_metadata:
         def __init__(self):
@@ -516,11 +519,14 @@ async def async_main():
     from argparse import ArgumentParser
     from dotenv import load_dotenv
     parser = ArgumentParser()
-    parser.add_argument("--model", "-m", help="Model to use", required=True)
+    parser.add_argument("--model", "-m", help="Model to use")
     parser.add_argument("--api-key", help="API key to use in request")
     parser.add_argument("--path-to-dotenv", help="Path to .env with APIKEY")
     parser.add_argument("--list-models", help="List models", action="store_true")
+    parser.add_argument("--verbose", "-v", action="store_true", help="Enable debugging verbosity")
     args = parser.parse_args()
+    if args.verbose:
+        logging.basicConfig(level=logging.DEBUG)
     if args.api_key is None and args.path_to_dotenv is None and os.getenv("APIKEY") is None:
         raise RuntimeError(f"No API key provided")
     if args.path_to_dotenv:
