@@ -519,7 +519,7 @@ async def async_main():
     parser.add_argument("--model", "-m", help="Model to use", required=True)
     parser.add_argument("--api-key", help="API key to use in request")
     parser.add_argument("--path-to-dotenv", help="Path to .env with APIKEY")
-    parser.add_argument("--list-models", help="List models")
+    parser.add_argument("--list-models", help="List models", action="store_true")
     args = parser.parse_args()
     if args.api_key is None and args.path_to_dotenv is None and os.getenv("APIKEY") is None:
         raise RuntimeError(f"No API key provided")
