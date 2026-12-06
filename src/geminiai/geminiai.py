@@ -434,8 +434,6 @@ class GeminiAI:
                 
                 async with self.session.post(url, headers=headers, json=function_response) as r:
                     response = await r.json()
-                self.history.append({"type": "user_input", "content": function_response})
-                self.history.append(response['steps'])
                 logger.debug(f"Response: \n{json.dumps(response, ensure_ascii=False)}")
                 while response.get("error", {}).get("code") == "service_unavailable" and retry_on_unavailable:
                     logger.debug(f"{response.get('error', {}).get('code')}: waiting 10 seconds...")
@@ -443,6 +441,9 @@ class GeminiAI:
                     async with self.session.post(url, headers=headers, json=function_response) as r:
                         response = await r.json()
                     logger.debug(f"Response: \n{json.dumps(response, ensure_ascii=False)}")
+                if response.get("steps"):
+                    self.history.append({"type": "user_input", "content": function_response})
+                    self.history.append(response['steps'])
         if response.get("error"):
             raise Exception(f"{response}")
         return response
