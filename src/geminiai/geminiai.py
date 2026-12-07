@@ -330,7 +330,7 @@ class GeminiAI:
             else:
                 content_text = {
                     "type": "text",
-                    "text": text,
+                    "text": query,
                 }
                 if speech_metadata is not None:
                     content_text['annotations'] = [
