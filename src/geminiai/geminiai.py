@@ -368,20 +368,20 @@ class GeminiAI:
                     data['input'] = history + {"type": "user_input", "content": data['input']}
                 else:
                     data['input'] = history + [{"type": "user_input", "content": query}]
-        if tools is not None:
-            data['tools'] = tools.prepare_tools()
+            if tools is not None:
+                data['tools'] = tools.prepare_tools()
+            if "decision" in model and questions:
+                data['questions'] = questions.get_questions()
+            elif "decision" in model and questions is None:
+                raise RuntimeError(f"Provide questions to the decisions model, create questions with `GeminiAI.questions()` class")
+            if previous_interaction_id:
+                data['previous_interaction_id'] = previous_interaction_id
         if generation_conf:
             if data.get("generation_config"):
                 data['generation_config'].update(generation_conf.make_config())
             else:
                 data['generation_config'] = generation_conf.make_config()
-        if previous_interaction_id:
-            data['previous_interaction_id'] = previous_interaction_id
 
-        if "decision" in model and questions:
-            data['questions'] = questions.get_questions()
-        elif "decision" in model and questions is None:
-            raise RuntimeError(f"Provide questions to the decisions model, create questions with `GeminiAI.questions()` class")
         headers = {
             'x-goog-api-key': self.apikey,
             'content-type': 'application/json'
