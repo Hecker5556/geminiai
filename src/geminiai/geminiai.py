@@ -365,7 +365,7 @@ class GeminiAI:
                     data['input'].append(prepared_file)
             if history:
                 if isinstance(data['input'], list):
-                    data['input'] = history + {"type": "user_input", "content": data['input']}
+                    data['input'] = history + [{"type": "user_input", "content": data['input']}]
                 else:
                     data['input'] = history + [{"type": "user_input", "content": query}]
             if tools is not None:
@@ -398,29 +398,35 @@ class GeminiAI:
                 response = await r.json()
             logger.debug(f"Response: \n{json.dumps(response, ensure_ascii=False)}")
         if response.get("error"):
-            raise Exception(f"{response}")
-        self.history.append({"type": "user_input", "content": data['input']})
-        self.history.append(response.get('steps'))
+            return response
+        self.history.append({"type": "user_input", "content": data['input'] if isinstance(data['input'], list) else [{'type': 'text', 'text': data['input']}]})
+        self.history.extend(response.get('steps', []))
         while response.get("status") == "requires_action":
             logger.debug(f"Model responded with: {response.get('status')}")
             function_response = {
                 "model": model,
                 "input": [],
                 "tools": data['tools'],
-                "previous_interaction_id": response.get("id")
             }
+            if store != True:
+                function_response.update({"previous_interaction_id": response.get("id")})
             for step in response.get("steps", []):
                 if step['type'] == 'function_call':
                     logger.debug(f"Model calling a function: `{step['name']}` with arguments: {step['arguments']}")
                     func = tools.functions.get(step['name'])
-                    try:
-                        if func['is_async']:
-                            function_result = await func['callable'](**step['arguments'])
-                        else:
-                            function_result = await asyncio.to_thread(func['callable'], **step['arguments'])
-                    except Exception as e:
-                        function_result = f"function error: {e}"
-                    dumped = await asyncio.to_thread(json.dumps, function_result, ensure_ascii=False)
+                    if func is not None:
+                        try:
+                            if func['is_async']:
+                                function_result = await func['callable'](**step['arguments'])
+                            else:
+                                function_result = await asyncio.to_thread(func['callable'], **step['arguments'])
+                        except Exception as e:
+                            function_result = f"function error: {e}"
+                    else:
+                        function_result = "Unknown function name"
+                    dumped = None
+                    if isinstance(function_result, (list, dict)):
+                        dumped = await asyncio.to_thread(json.dumps, function_result, ensure_ascii=False)
                     function_response['input'].append(
                             {"type": "function_result",
                             "name": step['name'],
@@ -441,11 +447,11 @@ class GeminiAI:
                     async with self.session.post(url, headers=headers, json=function_response) as r:
                         response = await r.json()
                     logger.debug(f"Response: \n{json.dumps(response, ensure_ascii=False)}")
+                if response.get("error"):
+                    return response
                 if response.get("steps"):
-                    self.history.append({"type": "user_input", "content": function_response})
-                    self.history.append(response['steps'])
-        if response.get("error"):
-            raise Exception(f"{response}")
+                    self.history.extend(function_response['input'])
+                    self.history.extend(response['steps'])
         return response
     class speech_metadata:
         def __init__(self):
